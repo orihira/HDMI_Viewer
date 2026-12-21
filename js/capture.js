@@ -299,7 +299,7 @@ function getQualitySetting(){
         case "1080p30": return { width:1920, height:1080, fps:30 };
         case "720p60":  return { width:1280, height:720,  fps:60 };
         case "720p30":  return { width:1280, height:720,  fps:30 };
-        case "480p30":  return { width:640,  height:480,  fps:30 };
+        case "480p30":  return { width:854,  height:480,  fps:30 };
         case "auto":    return { width:undefined, height:undefined, fps:undefined };
         default:        return { width:1920, height:1080, fps:60 };
     }
@@ -316,7 +316,8 @@ async function openStream(deviceId, q){
     const attempts = [
         { width:{exact:q.width}, height:{exact:q.height}, frameRate:{exact:q.fps} },
         { width:{exact:q.width}, height:{exact:q.height}, frameRate:{min:Math.floor(q.fps*0.9), ideal:q.fps} },
-        { width:{ideal:q.width}, height:{ideal:q.height}, frameRate:{ideal:q.fps} }
+        { width:{ideal:q.width}, height:{ideal:q.height}, aspectRatio:{ideal:16/9}, frameRate:{ideal:q.fps} },
+        { aspectRatio:{ideal:16/9}, height:{ideal:q.height}, frameRate:{ideal:q.fps} }
     ];
 
     for(const [i, a] of attempts.entries()){
@@ -363,6 +364,9 @@ async function startCapture(){
         const settings = track.getSettings();
 
         console.log("Settings:", settings);
+        if(settings.width && settings.height && Math.abs(settings.width/settings.height - 16/9) > 0.05){
+            console.warn(`16:9ではない映像で取得されました (${settings.width}x${settings.height})。機器が16:9の低解像度に対応していない可能性があります`);
+        }
         if(track.getCapabilities){
             console.log("Capabilities:", track.getCapabilities());
         }else{
